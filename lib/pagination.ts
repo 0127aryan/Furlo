@@ -19,6 +19,11 @@ export function appendUniqueById<T extends { id: string }>(prev: T[], next: T[])
   return extra.length ? [...prev, ...extra] : prev;
 }
 
+export function prependUniqueById<T extends { id: string }>(prev: T[], item: T): T[] {
+  if (!item?.id || prev.some((entry) => entry.id === item.id)) return prev;
+  return [item, ...prev];
+}
+
 export function paginationFrom(payload?: Partial<PaginationMeta> | null, fallbackLimit = PAGE_SIZE): PaginationMeta {
   const page = Number(payload?.page) || 1;
   const limit = Number(payload?.limit) || fallbackLimit;

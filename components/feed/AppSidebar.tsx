@@ -14,6 +14,7 @@ export function AppSidebar() {
   const router = useRouter();
   const { activePet, user, clearAuth } = useAuthStore();
   const [loggingOut, setLoggingOut] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const { count: unreadCount } = useUnreadNotificationCount();
 
   const petName = activePet?.name || user?.name || "My Pet";
@@ -26,6 +27,7 @@ export function AppSidebar() {
     : rawAvatarUrl;
 
   const handleLogout = async () => {
+    if (loggingOut || deletingAccount) return;
     setLoggingOut(true);
     clearAuth();
     resetAnalyticsUser();
@@ -36,6 +38,31 @@ export function AppSidebar() {
       console.warn("[AppSidebar] Logout error:", err);
     } finally {
       router.push("/join?mode=signin");
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (loggingOut || deletingAccount) return;
+    const confirmed = window.confirm(
+      "Delete your account and all of your pets, posts, and other data? This cannot be undone."
+    );
+    if (!confirmed) return;
+
+    setDeletingAccount(true);
+    try {
+      await apiFetch("/auth/account", { method: "DELETE" });
+      try {
+        await unregisterWebPushToken();
+      } catch {
+        // Ignored
+      }
+      clearAuth();
+      resetAnalyticsUser();
+      router.push("/join?mode=signin");
+    } catch (err) {
+      setDeletingAccount(false);
+      const message = err instanceof Error ? err.message : "Could not delete account.";
+      alert(message);
     }
   };
 
@@ -74,7 +101,7 @@ export function AppSidebar() {
   ];
 
   return (
-    <aside className="w-[240px] h-screen sticky top-0 bg-[#FFFBF7] border-r border-[#EDE8E1] flex flex-col py-6 px-4 shrink-0 font-sans hidden md:flex">
+    <aside className="w-[240px] h-screen sticky top-0 bg-[#FFFBF7] border-r border-[#EDE8E1] flex flex-col py-6 px-4 shrink-0 font-sans hidden md:flex overflow-hidden">
       {/* Brand Header */}
       <div className="mb-6">
         <Link href="/" className="flex items-center gap-2 group">
@@ -97,7 +124,7 @@ export function AppSidebar() {
       </div>
 
       {/* Navigation Links */}
-      <nav className="flex-1 flex flex-col gap-1">
+      <nav className="flex-1 flex flex-col gap-1 overflow-y-auto min-h-0">
         {navItems.map((item) => {
           const isActive =
             pathname === item.href ||
@@ -152,7 +179,7 @@ export function AppSidebar() {
       </nav>
 
       {/* Bottom Pet Profile Switcher */}
-      <div className="mt-auto pt-4 border-t border-[#EDE8E1]">
+      <div className="mt-auto pt-4 border-t border-[#EDE8E1] shrink-0">
         <div className="bg-white rounded-2xl p-3 border border-[#EDE8E1] shadow-[#163328]/5 flex items-center gap-3 cursor-pointer hover:bg-[#f6f9ff] transition-all active:scale-95">
           {avatarUrl ? (
             /* eslint-disable-next-line @next/next/no-img-element */
@@ -185,12 +212,23 @@ export function AppSidebar() {
         {/* Log Out Button */}
         <button
           onClick={handleLogout}
-          disabled={loggingOut}
+          disabled={loggingOut || deletingAccount}
           className="mt-3 w-full py-2 px-3 rounded-xl border border-[#EDE8E1] bg-white hover:bg-[#fff5f5] text-[#ba1a1a] hover:border-[#fca5a5] text-[12px] font-bold flex items-center justify-center gap-2 transition-all active:scale-95 shadow-sm disabled:opacity-50"
         >
           <span className="material-symbols-outlined text-[16px]">logout</span>
           <span>{loggingOut ? "Logging Out..." : "Log Out"}</span>
         </button>
+        {user && (
+          <button
+            type="button"
+            onClick={handleDeleteAccount}
+            disabled={loggingOut || deletingAccount}
+            className="mt-2 w-full py-2 px-3 rounded-xl border border-[#EDE8E1] bg-white hover:bg-[#fff5f5] text-[#ba1a1a] hover:border-[#fca5a5] text-[12px] font-bold flex items-center justify-center gap-2 transition-all active:scale-95 shadow-sm disabled:opacity-50"
+          >
+            <span className="material-symbols-outlined text-[16px]">delete</span>
+            <span>{deletingAccount ? "Deleting account…" : "Delete Account"}</span>
+          </button>
+        )}
       </div>
     </aside>
   );

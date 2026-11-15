@@ -59,8 +59,14 @@ export async function loadSpeciesVerbsFromDB(): Promise<Record<string, string>> 
   return dynamicVerbMap
 }
 
-// Trigger background fetch once on load
-if (typeof window !== 'undefined' && !isFetched) {
+function canLoadSpeciesVerbs(): boolean {
+  // jsdom sets `window`, but Node fetch cannot resolve a relative /api/backend URL.
+  if (typeof window === 'undefined' || process.env.VITEST) return false
+  return !isFetched
+}
+
+// Refresh the fallback map once in the browser. Tests keep the in-memory map.
+if (canLoadSpeciesVerbs()) {
   loadSpeciesVerbsFromDB()
 }
 

@@ -24,6 +24,7 @@ export function ProfileMenuSheet({
   const router = useRouter()
   const { user, clearAuth } = useAuthStore()
   const [loggingOut, setLoggingOut] = useState(false)
+  const [deletingAccount, setDeletingAccount] = useState(false)
   const showOps = Boolean(
     user?.is_admin === true || user?.role === 'super_admin' || user?.role === 'admin'
   )
@@ -36,7 +37,7 @@ export function ProfileMenuSheet({
   }
 
   const handleLogout = async () => {
-    if (loggingOut) return
+    if (loggingOut || deletingAccount) return
     setLoggingOut(true)
     onClose()
     clearAuth()
@@ -51,24 +52,50 @@ export function ProfileMenuSheet({
     }
   }
 
+  const handleDeleteAccount = async () => {
+    if (loggingOut || deletingAccount) return
+    const confirmed = window.confirm(
+      'Delete your account and all of your pets, posts, and other data? This cannot be undone.'
+    )
+    if (!confirmed) return
+
+    setDeletingAccount(true)
+    try {
+      await apiFetch('/auth/account', { method: 'DELETE' })
+      try {
+        await unregisterWebPushToken()
+      } catch {
+        // Ignored
+      }
+      clearAuth()
+      resetAnalyticsUser()
+      onClose()
+      router.push('/join?mode=signin')
+    } catch (err) {
+      setDeletingAccount(false)
+      const message = err instanceof Error ? err.message : 'Could not delete account.'
+      alert(message)
+    }
+  }
+
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-[rgba(1,30,20,0.35)]" onClick={onClose}>
       <aside
-        className="h-full w-[82%] max-w-[320px] bg-[#FEF9F3] border-l border-[#EDE8E1] px-5 pt-6 pb-6 flex flex-col"
+        className="w-full max-w-[340px] h-full bg-[#FEF9F3] border-l border-[#EDE8E1] p-6 flex flex-col justify-between"
         style={{ fontFamily: 'Plus Jakarta Sans, sans-serif' }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="text-[22px] font-bold text-[#011E14]" style={{ fontFamily: 'Outfit, sans-serif' }}>
+        <div className="flex items-center justify-between pb-4 border-b border-[#EDE8E1]">
+          <h2 className="text-[20px] font-bold text-[#011E14]" style={{ fontFamily: 'Outfit, sans-serif' }}>
             Menu
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="w-11 h-11 flex items-center justify-center text-[#887366]"
             aria-label="Close menu"
+            className="p-1 rounded-full hover:bg-[#F8F3ED] text-[#887366]"
           >
-            <span className="material-symbols-outlined text-[22px]">close</span>
+            <span className="material-symbols-outlined text-[20px]">close</span>
           </button>
         </div>
 
@@ -101,12 +128,25 @@ export function ProfileMenuSheet({
             <button
               type="button"
               onClick={() => void handleLogout()}
-              disabled={loggingOut}
+              disabled={loggingOut || deletingAccount}
               className="flex items-center min-h-11 px-1 rounded-xl hover:bg-[#FFF5F5] text-left disabled:opacity-60"
             >
               <span className="flex items-center gap-2 text-[16px] font-semibold text-[#BA1A1A]">
                 <span className="material-symbols-outlined text-[18px]">logout</span>
                 {loggingOut ? 'Signing out…' : 'Log Out'}
+              </span>
+            </button>
+          )}
+          {user && (
+            <button
+              type="button"
+              onClick={() => void handleDeleteAccount()}
+              disabled={loggingOut || deletingAccount}
+              className="flex items-center min-h-11 px-1 rounded-xl hover:bg-[#FFF5F5] text-left disabled:opacity-60"
+            >
+              <span className="flex items-center gap-2 text-[16px] font-semibold text-[#BA1A1A]">
+                <span className="material-symbols-outlined text-[18px]">delete</span>
+                {deletingAccount ? 'Deleting account…' : 'Delete Account'}
               </span>
             </button>
           )}

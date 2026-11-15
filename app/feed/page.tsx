@@ -13,7 +13,7 @@ import { apiFetch } from "@/lib/api";
 import { startFollowRealtime } from "@/lib/subscribeFollowEvents";
 import { applyFeedCounts, applyPostRowCounts, subscribeYardFeed } from "@/lib/subscribeYardFeed";
 import { subscribePetBadges } from "@/lib/subscribePetBadges";
-import { appendUniqueById, PAGE_SIZE } from "@/lib/pagination";
+import { appendUniqueById, prependUniqueById, PAGE_SIZE } from "@/lib/pagination";
 import { getPetSpecies, getPostVerb, getPostVerbPlural } from "@/lib/petVerbMap";
 import { useUnreadNotificationCount } from "@/hooks/useUnreadNotificationCount";
 
@@ -99,9 +99,7 @@ export default function FeedPage() {
     const unsubFeed = subscribeYardFeed({
       onPost: (payload) => {
         if (!payload?.id) return;
-        setPosts((prev) =>
-          prev.some((item) => item.id === payload.id) ? prev : [payload, ...prev],
-        );
+        setPosts((prev) => prependUniqueById(prev, payload));
       },
       onCounts: (payload) => {
         setPosts((prev) => applyFeedCounts(prev, payload, petIdRef.current));
@@ -138,7 +136,7 @@ export default function FeedPage() {
   }, []);
 
   const handlePostCreated = (newPost: Post) => {
-    setPosts((prev) => [newPost, ...prev]);
+    setPosts((prev) => prependUniqueById(prev, newPost));
   };
 
   const petName = activePet?.name || user?.name || "companion";

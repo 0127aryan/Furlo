@@ -315,7 +315,7 @@ export default function SingleCommunityPage() {
         ) : (
           <div className="flex flex-col gap-6">
             {/* Hero Cover Photo Banner */}
-            <div className="w-full h-[200px] md:h-72 rounded-none md:rounded-3xl -mx-4 md:mx-0 relative overflow-hidden bg-gradient-to-r from-[#163328] via-[#2d4a3e] to-[#E8843A] shadow-xs">
+            <div className="h-[200px] md:h-72 rounded-none md:rounded-3xl -mx-4 w-[calc(100%+2rem)] md:mx-0 md:w-full relative overflow-hidden bg-gradient-to-r from-[#163328] via-[#2d4a3e] to-[#E8843A] shadow-xs">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={community.cover_image_url} alt={community.name} className="w-full h-full object-cover" />
               <div className="absolute inset-0 bg-black/10" />

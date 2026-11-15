@@ -7,6 +7,7 @@ import { useAuthStore } from '@/store/useAuthStore'
 import { apiFetch } from '@/lib/api'
 import { PET_TYPE_OPTIONS, BREEDS_BY_PET_TYPE } from '@/constants/petData'
 import { LegalModal } from '@/components/onboarding/LegalModal'
+import { TermsDocument } from '@/components/legal/TermsDocument'
 import { Dog, Cat, Bird, Rabbit, Shapes } from 'lucide-react'
 
 function PetTypeIcon({ type }: { type: string }) {
@@ -34,6 +35,7 @@ export default function JoinProfilePage() {
   const [termsAccepted, setTermsAccepted] = useState(onboardingData?.termsAccepted ?? false)
   const [marketingOptIn, setMarketingOptIn] = useState(onboardingData?.marketingOptIn ?? false)
   const [termsModalOpen, setTermsModalOpen] = useState(false)
+  const [showFullTerms, setShowFullTerms] = useState(false)
   const [marketingModalOpen, setMarketingModalOpen] = useState(false)
 
   // Pet parent fields
@@ -961,14 +963,43 @@ export default function JoinProfilePage() {
         </div>
       </main>
 
-      <LegalModal open={termsModalOpen} title="Terms of Service" onClose={() => setTermsModalOpen(false)}>
-        <p className="mb-4">
-          By using Furlo you agree to our community guidelines, acceptable use, and privacy practices. You must be 18+
-          or have guardian consent to register.
-        </p>
-        <Link href="/terms" className="font-semibold underline" style={{ color: '#974900' }}>
-          Read full Terms of Service
-        </Link>
+      <LegalModal
+        open={termsModalOpen}
+        title="Terms of Service"
+        wide={showFullTerms}
+        onClose={() => {
+          setTermsModalOpen(false)
+          setShowFullTerms(false)
+        }}
+      >
+        {showFullTerms ? (
+          <div>
+            <button
+              type="button"
+              onClick={() => setShowFullTerms(false)}
+              className="mb-4 font-semibold underline"
+              style={{ color: '#974900' }}
+            >
+              Back to summary
+            </button>
+            <TermsDocument embedded />
+          </div>
+        ) : (
+          <>
+            <p className="mb-4">
+              By using Furlo you agree to our community guidelines, acceptable use, and privacy practices. You must be 18+
+              or have guardian consent to register.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowFullTerms(true)}
+              className="font-semibold underline"
+              style={{ color: '#974900' }}
+            >
+              Read full Terms of Service
+            </button>
+          </>
+        )}
       </LegalModal>
 
       <LegalModal open={marketingModalOpen} title="Marketing emails" onClose={() => setMarketingModalOpen(false)}>

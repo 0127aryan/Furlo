@@ -4,10 +4,11 @@ type LegalModalProps = {
   open: boolean
   title: string
   onClose: () => void
+  wide?: boolean
   children: React.ReactNode
 }
 
-export function LegalModal({ open, title, onClose, children }: LegalModalProps) {
+export function LegalModal({ open, title, onClose, wide = false, children }: LegalModalProps) {
   if (!open) return null
 
   return (
@@ -17,7 +18,7 @@ export function LegalModal({ open, title, onClose, children }: LegalModalProps) 
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg max-h-[85vh] flex flex-col rounded-2xl overflow-hidden"
+        className={`relative w-full max-h-[85vh] flex flex-col rounded-2xl overflow-hidden ${wide ? 'max-w-3xl' : 'max-w-lg'}`}
         style={{ background: '#fffbf7', border: '1px solid #ede8e1' }}
         onClick={(e) => e.stopPropagation()}
       >

@@ -230,9 +230,32 @@ export function PostCard({ post, onReport, onDelete, isOwner, onPatch }: PostCar
     }
   };
 
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(`${window.location.origin}/post/${post.id}`);
+  const handleCopyLink = async () => {
+    const url = `${window.location.origin}/post/${post.id}`;
+    const name = post.pets?.name || "Pet";
+    const text = post.caption?.trim()
+      ? `${name}: ${post.caption.trim()}`
+      : `Check out ${name} on Furlo`;
     setShowMenu(false);
+
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({ title: `${name} on Furlo`, text, url });
+        return;
+      }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+    }
+
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard unavailable");
+      }
+      await navigator.clipboard.writeText(url);
+      toast.success("Link copied");
+    } catch {
+      toast.error("Could not share this post");
+    }
   };
 
   const authorName = post.pets?.name || "Pet";
