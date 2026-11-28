@@ -7,6 +7,7 @@ import { useAuthStore } from '@/store/useAuthStore'
 import { apiFetch } from '@/lib/api'
 import { subscribeModerationQueue } from '@/lib/subscribeModerationQueue'
 import { AdminDrawer } from '@/components/admin/AdminDrawer'
+import { BrandLogo } from '@/components/BrandLogo'
 
 interface AdminStatsSummary {
   pendingApprovals: number
@@ -157,9 +158,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         {/* Logo & Header */}
         <div className="p-6 border-b border-[#163328] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#E8843A] flex items-center justify-center text-white shadow-xs">
-              <span className="material-symbols-outlined text-[22px]">admin_panel_settings</span>
-            </div>
+            <BrandLogo size={36} showWordmark={false} href={null} />
             <div>
               <span
                 className="text-[18px] font-bold text-white tracking-tight block leading-tight"

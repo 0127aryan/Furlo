@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Image from 'next/image'
 
 interface SplashScreenProps {
   onComplete?: () => void
@@ -69,22 +70,30 @@ export function SplashScreen({ onComplete, minDuration = 1800 }: SplashScreenPro
         pointerEvents: visible ? 'all' : 'none',
       }}
     >
-      {/* Center group — logotype + tagline + dots */}
+      {/* Center group — logo + tagline + dots */}
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-        {/* FURLO wordmark */}
+        <Image
+          src="/logo.png"
+          alt="Furlo"
+          width={120}
+          height={120}
+          priority
+          style={{ width: 'clamp(88px, 18vw, 120px)', height: 'auto', marginBottom: 16, borderRadius: '50%' }}
+        />
         <h1
           style={{
-            fontFamily: "'Fraunces', serif",
+            fontFamily: "'Outfit', sans-serif",
             color: '#E8843A',
-            fontSize: 'clamp(56px, 10vw, 96px)',
-            fontWeight: 900,
+            fontSize: 'clamp(40px, 8vw, 64px)',
+            fontWeight: 700,
             lineHeight: 1,
             letterSpacing: '-0.02em',
             marginBottom: '12px',
             userSelect: 'none',
+            textTransform: 'lowercase',
           }}
         >
-          FURLO
+          furlo
         </h1>
 
         {/* Tagline */}

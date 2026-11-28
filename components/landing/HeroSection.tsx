@@ -9,11 +9,7 @@ const petAvatars = [
   'https://lh3.googleusercontent.com/aida-public/AB6AXuAI_dMeuu5sHADNvSqy-fw8IqWCqrF-T2Fe6LWTi2s4BSYddMg4VMtg5Tx0ZQqTzAUtPkvYo49l_9iX0Y6embTu4NOGnAON-e3xPifVq7cKdX1CJmhuCeUNxSV7yFonPQJ1aJ2J2fZivZGUFDxn7c78bmxf1o3V3uOq6SJ_ffWdNRrEL172-I3I993cNXHmv9nw4eKJzRjwfx-EIbn21TOCT8X5H41NILDuWeQKxHN8GXG6F-Zg4rwXyA',
 ]
 
-const brunoAvatar =
-  'https://lh3.googleusercontent.com/aida-public/AB6AXuB4Oye_WkG3RKbUWRCa49kGJeAqMk9QhpB2en4bYUcPPhcU-L1N1mfvmKt5jS2-Z5fzEDEAiJZP7ud8W2UdgO2jBLLXK8B6LzBT8x3dyA9XHVin-B7uDugmXhCwIXyVhwWTMe1lFXTsZyioj0WtteGN9wu6wxu0VBIHq1MJd_yI3luQDBWklCm6qMMZ05hhtQp-GzZoCqTN38QRjB3WQ_0XhXMYfe2Owj3HDNiR_urWK6ZvXsEgKg3zhw'
-
-const brunoParkPhoto =
-  'https://lh3.googleusercontent.com/aida/AEtjO1XSQdsZTAXsJk27-78mhcyveRyGGh5_k1h9MU04J_QCh9rFq1gSLju3WBe4uzLnRrLXBPTeY3_gDd2lnhxFyYdJm783FPY_UCP1ZNyrhBkLiQbAJ-Rek7_f94KgmJfFqgZg30o4N1JxxNlVX6RBU8xTLUcvrHClnPhdGTUpXBBLeQWxTvtG5zhbWhuUMQcfMexF6LyDVIZ91KrJJad7FuGE-z1kbHRRX_M5Dluc6SPWsqLp9dAbfnrsZnSS'
+const phoebePhoto = '/Phoebe.jpeg'
 
 export function HeroSection() {
   const [loaded, setLoaded] = useState(false)
@@ -25,7 +21,7 @@ export function HeroSection() {
   }, [])
 
   return (
-    <section className="relative w-full overflow-hidden bg-[#FAF7F2] pt-10 pb-20 lg:py-24">
+    <section className="relative w-full overflow-hidden bg-[#FAF7F2] pt-28 pb-20 lg:pt-32 lg:pb-24">
       {/* Scattered Hand-drawn Paw Vector Texture (Ambient Floating Paw Layer - 4 Paws) */}
       <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden select-none">
         <svg
@@ -155,7 +151,7 @@ export function HeroSection() {
                 </span>
               </Link>
               <a
-                href="#discovery-section"
+                href="#core-platform"
                 className="btn-press inline-flex items-center justify-center gap-2 px-6 py-4 rounded-full bg-[#F2ECE3] text-[#163328] text-sm font-bold border border-[#EDE8E1] hover:bg-[#EADBCC] shadow-2xs transition-colors"
                 style={{ fontFamily: 'Plus Jakarta Sans, sans-serif' }}
               >
@@ -196,7 +192,7 @@ export function HeroSection() {
                     pets
                   </span>
                   <span className="text-sm text-[#163328] font-bold">
-                    100+ pets already here
+                    Pets already joining
                   </span>
                 </div>
                 <span className="text-xs text-[#727974]">
@@ -233,7 +229,7 @@ export function HeroSection() {
                     <div className="relative">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={brunoAvatar}
+                        src={phoebePhoto}
                         alt="Phoebe Golden Retriever"
                         className="w-12 h-12 rounded-full object-cover ring-2 ring-[#EDE8E1]"
                       />
@@ -269,8 +265,8 @@ export function HeroSection() {
                 <div className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden shadow-inner mb-4 group bg-[#F2ECE3]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={brunoParkPhoto}
-                    alt="Bruno running joyfully in Cubbon park"
+                    src={phoebePhoto}
+                    alt="Phoebe at Cubbon Park"
                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                   <div className="absolute top-3 left-3 bg-[#011E14]/80 backdrop-blur-md px-3 py-1 rounded-full text-white text-xs flex items-center gap-1.5 border border-white/10">

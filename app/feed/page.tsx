@@ -16,6 +16,7 @@ import { subscribePetBadges } from "@/lib/subscribePetBadges";
 import { appendUniqueById, prependUniqueById, PAGE_SIZE } from "@/lib/pagination";
 import { getPetSpecies, getPostVerb, getPostVerbPlural } from "@/lib/petVerbMap";
 import { useUnreadNotificationCount } from "@/hooks/useUnreadNotificationCount";
+import { BrandLogo } from "@/components/BrandLogo";
 
 export default function FeedPage() {
   const { activePet, user } = useAuthStore();
@@ -156,17 +157,7 @@ export default function FeedPage() {
       <main className="flex-1 max-w-[640px] px-4 md:px-6 pt-6 pb-24 mx-auto w-full flex flex-col gap-6">
         {/* Mobile Sticky Top Header */}
         <header className="flex md:hidden items-center justify-between py-2 border-b border-[#ede8e1]">
-          <Link href="/feed" className="flex items-center gap-1.5">
-            <span className="material-symbols-outlined text-[#E8843A] text-[24px]">
-              pets
-            </span>
-            <span
-              className="text-[20px] font-bold text-[#163328]"
-              style={{ fontFamily: "Outfit, sans-serif" }}
-            >
-              furlo
-            </span>
-          </Link>
+          <BrandLogo size={28} href="/feed" wordmarkClassName="text-[20px]" />
           <div className="flex items-center gap-2 shrink-0">
             <Link
               href="/notifications"

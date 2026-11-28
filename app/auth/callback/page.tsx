@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { apiFetch } from '@/lib/api'
 import { saveSessionTokens } from '@/lib/session'
 import { useAuthStore } from '@/store/useAuthStore'
+import { BrandLogo } from '@/components/BrandLogo'
 
 function AuthCallbackContent() {
   const [status, setStatus] = useState<'verifying' | 'success' | 'error'>('verifying')
@@ -145,20 +146,7 @@ function AuthCallbackContent() {
         }}
       >
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-1.5">
-          <span
-            className="material-symbols-outlined"
-            style={{ color: '#E8843A', fontVariationSettings: "'FILL' 1", fontSize: '28px' }}
-          >
-            pets
-          </span>
-          <span
-            className="text-[24px] font-bold"
-            style={{ fontFamily: 'Outfit, sans-serif', color: '#974900' }}
-          >
-            furlo
-          </span>
-        </Link>
+        <BrandLogo size={32} wordmarkColor="#974900" wordmarkClassName="text-[24px]" />
 
         {status === 'verifying' && (
           <div className="flex flex-col items-center gap-4 py-4">

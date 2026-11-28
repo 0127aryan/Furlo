@@ -7,6 +7,7 @@ import { apiFetch } from '@/lib/api'
 import { persistSession } from '@/lib/persistSession'
 import { useAuthStore } from '@/store/useAuthStore'
 import { getWebmailInfo } from '@/lib/email-helpers'
+import { BrandLogo } from '@/components/BrandLogo'
 
 type AuthMode = 'signup' | 'signin'
 
@@ -314,20 +315,7 @@ function JoinContent() {
             <div className="p-6 md:p-8 flex flex-col gap-6">
               {/* Logo + Tabs */}
               <div className="flex flex-col items-center gap-4">
-                <Link href="/" className="flex items-center gap-1.5">
-                  <span
-                    className="material-symbols-outlined"
-                    style={{ color: '#E8843A', fontVariationSettings: "'FILL' 1", fontSize: '26px' }}
-                  >
-                    pets
-                  </span>
-                  <span
-                    className="text-[22px] font-bold"
-                    style={{ fontFamily: 'Outfit, sans-serif', color: '#974900' }}
-                  >
-                    furlo
-                  </span>
-                </Link>
+                <BrandLogo size={28} wordmarkColor="#974900" wordmarkClassName="text-[22px]" />
 
                 {/* Tab switcher */}
                 <div
@@ -512,10 +500,7 @@ function JoinContent() {
         style={{ background: '#476558', color: '#fff' }}
       >
         <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-1.5">
-            <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>pets</span>
-            <span className="text-[20px] font-bold" style={{ fontFamily: 'Outfit, sans-serif' }}>furlo</span>
-          </div>
+          <BrandLogo size={24} wordmarkColor="#fff" wordmarkClassName="text-[20px]" href={null} />
           <p className="text-[14px] opacity-80">© 2026 FURLO. Where Pets Belong.</p>
         </div>
         <nav className="flex flex-wrap gap-6 items-center">

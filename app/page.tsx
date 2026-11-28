@@ -45,8 +45,8 @@ export default function Home() {
       <Navbar />
       <HeroSection />
       <FeaturesSection />
-      <CTASection />
       <ComingSoonStrip />
+      <CTASection />
       <Footer />
     </div>
   )

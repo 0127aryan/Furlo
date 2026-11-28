@@ -8,6 +8,7 @@ import { apiFetch } from "@/lib/api";
 import { useUnreadNotificationCount } from "@/hooks/useUnreadNotificationCount";
 import { unregisterWebPushToken } from "@/lib/webPushNotifications";
 import { resetAnalyticsUser } from "@/lib/posthog";
+import { BrandLogo } from "@/components/BrandLogo";
 
 export function AppSidebar() {
   const pathname = usePathname();
@@ -104,22 +105,7 @@ export function AppSidebar() {
     <aside className="w-[240px] h-screen sticky top-0 bg-[#FFFBF7] border-r border-[#EDE8E1] flex flex-col py-6 px-4 shrink-0 font-sans hidden md:flex overflow-hidden">
       {/* Brand Header */}
       <div className="mb-6">
-        <Link href="/" className="flex items-center gap-2 group">
-          <div className="w-8 h-8 bg-[#E8843A] rounded-lg flex items-center justify-center shadow-sm">
-            <span
-              className="material-symbols-outlined text-white text-[20px]"
-              style={{ fontVariationSettings: "'FILL' 1" }}
-            >
-              pets
-            </span>
-          </div>
-          <span
-            className="text-[22px] font-bold text-[#163328] tracking-tight"
-            style={{ fontFamily: "Outfit, sans-serif" }}
-          >
-            furlo
-          </span>
-        </Link>
+        <BrandLogo size={32} wordmarkClassName="text-[22px]" />
         <p className="mt-1 text-[12px] text-[#887366]">Where Pets Belong</p>
       </div>
 

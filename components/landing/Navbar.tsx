@@ -2,6 +2,13 @@
 
 import Link from 'next/link'
 import { useState, useEffect } from 'react'
+import { BrandLogo } from '@/components/BrandLogo'
+
+const navLinks = [
+  { href: '#core-platform', label: 'Explore' },
+  { href: '#whats-coming', label: "What's Coming" },
+  { href: '#core-platform', label: 'Sniff Around' },
+]
 
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false)
@@ -21,57 +28,21 @@ export function Navbar() {
       }`}
     >
       <div className="h-20 max-w-[1240px] mx-auto px-4 lg:px-8 flex items-center justify-between gap-4">
-        {/* Brand Logo */}
-        <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-          <div className="w-8 h-8 rounded-lg bg-[#E8843A] flex items-center justify-center text-white shadow-2xs">
-            <span
-              className="material-symbols-outlined text-white text-[20px]"
-              style={{ fontVariationSettings: "'FILL' 1" }}
-            >
-              pets
-            </span>
-          </div>
-          <span
-            className="text-[24px] font-bold text-[#163328] tracking-tight lowercase"
-            style={{ fontFamily: 'Outfit, sans-serif' }}
-          >
-            furlo
-          </span>
-        </Link>
+        <BrandLogo size={32} wordmarkClassName="text-[24px]" priority />
 
-        {/* Navigation Links */}
         <nav className="hidden md:flex items-center gap-8">
-          <Link
-            href="/feed"
-            className="text-xs font-semibold text-[#727974] hover:text-[#163328] transition-colors duration-150"
-            style={{ fontFamily: 'Plus Jakarta Sans, sans-serif' }}
-          >
-            The Yard
-          </Link>
-          <Link
-            href="/qa"
-            className="text-xs font-semibold text-[#727974] hover:text-[#163328] transition-colors duration-150"
-            style={{ fontFamily: 'Plus Jakarta Sans, sans-serif' }}
-          >
-            QA Hub
-          </Link>
-          <Link
-            href="/packs"
-            className="text-xs font-semibold text-[#727974] hover:text-[#163328] transition-colors duration-150"
-            style={{ fontFamily: 'Plus Jakarta Sans, sans-serif' }}
-          >
-            Packs
-          </Link>
-          <Link
-            href="/feed"
-            className="text-xs font-semibold text-[#727974] hover:text-[#163328] transition-colors duration-150"
-            style={{ fontFamily: 'Plus Jakarta Sans, sans-serif' }}
-          >
-            My Paw Print
-          </Link>
+          {navLinks.map((link) => (
+            <a
+              key={link.label}
+              href={link.href}
+              className="text-xs font-semibold text-[#727974] hover:text-[#163328] transition-colors duration-150"
+              style={{ fontFamily: 'Plus Jakarta Sans, sans-serif' }}
+            >
+              {link.label}
+            </a>
+          ))}
         </nav>
 
-        {/* Nav Actions */}
         <div className="flex items-center gap-3.5">
           <Link
             href="/join?mode=signin"

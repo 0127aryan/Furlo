@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { BrandLogo } from '@/components/BrandLogo'
 import { Navbar } from '@/components/landing/Navbar'
 import { Footer } from '@/components/landing/Footer'
 import { MobileInfoHeader } from '@/components/nav/MobileInfoHeader'
@@ -85,7 +86,7 @@ export default function AboutPage() {
               style={{ background: '#FFFBF7', borderColor: '#ede8e1' }}
             >
               <div className="flex items-center gap-3 mb-6">
-                <span className="material-symbols-outlined text-[32px] text-[#E8843A]">pets</span>
+                <BrandLogo size={36} showWordmark={false} href={null} />
                 <div>
                   <h3 className="font-bold text-[18px] text-[#1d1b18]" style={{ fontFamily: 'Outfit, sans-serif' }}>
                     The Pets-as-Actors Model
