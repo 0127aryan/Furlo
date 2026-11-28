@@ -147,7 +147,7 @@ export function TermsDocument({ embedded = false }: { embedded?: boolean }) {
             7. Governing Law &amp; Contact
           </h2>
           <p className="text-[15px] leading-relaxed mb-3">
-            These Terms are governed by and construed in accordance with the laws of India. Any disputes arising under these Terms shall be subject to the exclusive jurisdiction of the courts located in Bengaluru, Karnataka, India.
+            These Terms are governed by and construed in accordance with the laws of India. Any disputes arising under these Terms shall be subject to the exclusive jurisdiction of the courts located in Jaipur, Rajasthan, India.
           </p>
           <p className="text-[14px]">
             Questions regarding these Terms? Email us at{' '}
