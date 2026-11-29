@@ -17,7 +17,7 @@ import { startFollowRealtime } from '@/lib/subscribeFollowEvents'
 import { applyFeedCounts, applyPostRowCounts, subscribeYardFeed } from '@/lib/subscribeYardFeed'
 import { subscribePetBadges } from '@/lib/subscribePetBadges'
 import { apiFetch } from '@/lib/api'
-import { appendUniqueById, PAGE_SIZE } from '@/lib/pagination'
+import { appendUniqueById, prependUniqueById, PAGE_SIZE } from '@/lib/pagination'
 import { toast } from '@/lib/toast'
 import { formatPetDateOfBirth } from '@/lib/formatPetDateOfBirth'
 import { getPetSpecies, getPostVerb, getPostVerbPlural } from '@/lib/petVerbMap'
@@ -66,7 +66,14 @@ export default function PetProfilePage() {
   const postHasMoreRef = useRef(true)
   const loadingMoreRef = useRef(false)
   const [error, setError] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState<'barks' | 'treats' | 'packs' | 'info'>('barks')
+  const [activeTab, setActiveTab] = useState<'barks' | 'treats' | 'saved' | 'packs' | 'info'>('barks')
+  const [savedPosts, setSavedPosts] = useState<Post[]>([])
+  const [savedLoading, setSavedLoading] = useState(false)
+  const [savedLoadingMore, setSavedLoadingMore] = useState(false)
+  const [savedHasMore, setSavedHasMore] = useState(false)
+  const savedPageRef = useRef(1)
+  const savedLoadingMoreRef = useRef(false)
+  const savedLoadedRef = useRef(false)
   const [following, setFollowing] = useState(false)
   const [wagSent, setWagSent] = useState(false)
   const [isEditOpen, setIsEditOpen] = useState(false)
@@ -92,13 +99,44 @@ export default function PetProfilePage() {
   )
 
   useEffect(() => {
-    if (!isOwner) return
+    if (!isOwner) {
+      if (activeTab === 'saved') setActiveTab('barks')
+      return
+    }
     apiFetch('/auth/communities')
       .then((data) => {
         if (data && Array.isArray(data)) setCommunities(data)
       })
       .catch(() => setCommunities([]))
-  }, [isOwner])
+  }, [isOwner, activeTab])
+
+  useEffect(() => {
+    savedLoadedRef.current = false
+  }, [petId, activePet?.id])
+
+  useEffect(() => {
+    if (!isOwner || activeTab !== 'saved' || savedLoadedRef.current) return
+    let cancelled = false
+    setSavedLoading(true)
+    savedPageRef.current = 1
+    const petQuery = activePet?.id ? `&petId=${activePet.id}` : ''
+    apiFetch<{ posts?: Post[]; hasMore?: boolean }>(`/posts/saved?page=1&limit=${PAGE_SIZE}${petQuery}`)
+      .then((data) => {
+        if (cancelled) return
+        setSavedPosts(Array.isArray(data?.posts) ? data.posts : [])
+        setSavedHasMore(Boolean(data?.hasMore))
+        savedLoadedRef.current = true
+      })
+      .catch(() => {
+        if (!cancelled) setSavedPosts([])
+      })
+      .finally(() => {
+        if (!cancelled) setSavedLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isOwner, activeTab, activePet?.id])
 
   useEffect(() => {
     const unsubFeed = subscribeYardFeed({
@@ -417,7 +455,7 @@ export default function PetProfilePage() {
     >
       <AppSidebar />
 
-      <main className="flex-1 max-w-[800px] px-4 md:px-8 pt-4 pb-24 mx-auto w-full flex flex-col gap-6">
+      <main className="flex-1 min-w-0 max-w-[800px] px-4 md:px-8 pt-4 pb-24 mx-auto w-full flex flex-col gap-6">
         {/* Mobile Header */}
         <header className="flex md:hidden items-center justify-between py-1 border-b border-[#EDE8E1]">
           <div className="flex items-center gap-1 min-w-0">
@@ -456,14 +494,14 @@ export default function PetProfilePage() {
             </Link>
           </div>
         ) : (
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-6 min-w-0">
             {/* Cover Banner */}
-            <div className="w-full h-[168px] md:h-72 rounded-none md:rounded-3xl -mx-4 md:mx-0 relative overflow-hidden bg-gradient-to-r from-[#163328] via-[#2d4a3e] to-[#E8843A] shadow-sm">
+            <div className="w-[calc(100%+2rem)] md:w-full h-[168px] md:h-72 rounded-none md:rounded-3xl -mx-4 md:mx-0 relative overflow-hidden bg-gradient-to-r from-[#163328] via-[#2d4a3e] to-[#E8843A] shadow-sm">
               <div className="absolute inset-0 bg-black/10" />
             </div>
 
             {/* Profile Header & Identity Card */}
-            <div className="px-2 -mt-20 md:-mt-24 relative z-10">
+            <div className="px-2 -mt-20 md:-mt-24 relative z-10 min-w-0">
               {/* Avatar & Action Row */}
               <div className="flex items-end justify-between mb-4">
                 <div className="relative">
@@ -655,10 +693,10 @@ export default function PetProfilePage() {
               </div>
 
               {/* Navigation Tabs */}
-              <div className="border-b border-[#EDE8E1] flex gap-8 mb-6 text-[14px] font-bold">
+              <div className="w-full border-b border-[#EDE8E1] flex items-center gap-4 sm:gap-8 mb-6 text-[13px] sm:text-[14px] font-bold overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <button
                   onClick={() => setActiveTab('barks')}
-                  className={`pb-3 transition-colors relative ${
+                  className={`pb-3 shrink-0 transition-colors relative ${
                     activeTab === 'barks' ? 'text-[#011E14]' : 'text-[#727974] hover:text-[#011E14]'
                   }`}
                 >
@@ -670,7 +708,7 @@ export default function PetProfilePage() {
 
                 <button
                   onClick={() => setActiveTab('treats')}
-                  className={`pb-3 transition-colors relative ${
+                  className={`pb-3 shrink-0 transition-colors relative ${
                     activeTab === 'treats' ? 'text-[#011E14]' : 'text-[#727974] hover:text-[#011E14]'
                   }`}
                 >
@@ -680,9 +718,29 @@ export default function PetProfilePage() {
                   )}
                 </button>
 
+                {isOwner && (
+                  <button
+                    onClick={() => setActiveTab('saved')}
+                    className={`pb-3 shrink-0 transition-colors relative inline-flex items-center gap-1 ${
+                      activeTab === 'saved' ? 'text-[#011E14]' : 'text-[#727974] hover:text-[#011E14]'
+                    }`}
+                  >
+                    <span
+                      className="material-symbols-outlined text-[16px]"
+                      style={{ fontVariationSettings: activeTab === 'saved' ? "'FILL' 1" : "'FILL' 0" }}
+                    >
+                      bookmark
+                    </span>
+                    <span>Saved</span>
+                    {activeTab === 'saved' && (
+                      <span className="absolute bottom-0 left-0 right-0 h-1 bg-[#E8843A] rounded-t-full" />
+                    )}
+                  </button>
+                )}
+
                 <button
                   onClick={() => setActiveTab('info')}
-                  className={`pb-3 transition-colors relative ${
+                  className={`pb-3 shrink-0 transition-colors relative ${
                     activeTab === 'info' ? 'text-[#011E14]' : 'text-[#727974] hover:text-[#011E14]'
                   }`}
                 >
@@ -734,6 +792,76 @@ export default function PetProfilePage() {
                   <p className="font-bold text-[#011E14] text-[16px]">{pet.name} has received {totalTreats} treats!</p>
                   <p className="text-[13px] mt-1">Keep active to collect more treats from the pack.</p>
                 </div>
+              ) : activeTab === 'saved' && isOwner ? (
+                savedLoading ? (
+                  <div className="bg-white p-6 rounded-2xl border border-[#EDE8E1]">
+                    <ListRowsSkeleton count={3} />
+                  </div>
+                ) : savedPosts.length === 0 ? (
+                  <div className="bg-white p-8 rounded-2xl border border-[#EDE8E1] text-center text-[#727974]">
+                    <span className="material-symbols-outlined text-[36px] text-[#E8843A] mb-2">bookmark</span>
+                    <p className="font-bold text-[#011E14] text-[16px]">No saved barks yet</p>
+                    <p className="text-[13px] mt-1">
+                      Tap the bookmark icon next to the menu on any bark or Q&A question to save it privately here.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-6">
+                    {savedPosts.map((post) => (
+                      <PostCard
+                        key={post.id}
+                        post={post}
+                        isOwner={Boolean(activePet?.id && post.pets?.id && activePet.id === post.pets.id)}
+                        onReport={(postId) => setReportingPostId(postId)}
+                        onDelete={(deletedId) => {
+                          setSavedPosts((prev) => prev.filter((p) => p.id !== deletedId))
+                          setPosts((prev) => prev.filter((p) => p.id !== deletedId))
+                        }}
+                        onPatch={(postId, patch) => {
+                          setSavedPosts((prev) =>
+                            prev.map((item) => (item.id === postId ? { ...item, ...patch } : item))
+                          )
+                          setPosts((prev) =>
+                            prev.map((item) => (item.id === postId ? { ...item, ...patch } : item))
+                          )
+                        }}
+                        onSavedChange={(postId, saved, snapshot) => {
+                          if (!saved) {
+                            setSavedPosts((prev) => prev.filter((p) => p.id !== postId))
+                          } else {
+                            setSavedPosts((prev) => prependUniqueById(prev, snapshot))
+                          }
+                        }}
+                      />
+                    ))}
+                    {savedHasMore ? (
+                      <button
+                        type="button"
+                        disabled={savedLoadingMore}
+                        onClick={async () => {
+                          if (savedLoadingMoreRef.current || !savedHasMore) return
+                          savedLoadingMoreRef.current = true
+                          setSavedLoadingMore(true)
+                          const nextPage = savedPageRef.current + 1
+                          try {
+                            const data = await apiFetch<{ posts?: Post[]; hasMore?: boolean }>(
+                              `/posts/saved?page=${nextPage}&limit=${PAGE_SIZE}${activePet?.id ? `&petId=${activePet.id}` : ''}`
+                            )
+                            setSavedPosts((prev) => appendUniqueById(prev, data?.posts || []))
+                            savedPageRef.current = nextPage
+                            setSavedHasMore(Boolean(data?.hasMore))
+                          } finally {
+                            savedLoadingMoreRef.current = false
+                            setSavedLoadingMore(false)
+                          }
+                        }}
+                        className="mx-auto px-4 py-2 rounded-full border border-[#EDE8E1] text-[13px] text-[#163328]"
+                      >
+                        {savedLoadingMore ? 'Loading…' : 'Load more'}
+                      </button>
+                    ) : null}
+                  </div>
+                )
               ) : posts.length === 0 ? (
                 <div className="bg-white rounded-2xl p-8 border border-[#EDE8E1] text-center text-[#727974]">
                   <p className="text-[14px]">{pet.name} has not posted any {getPostVerbPlural(getPetSpecies(pet), 2).toLowerCase()} yet 🐾</p>
@@ -748,10 +876,23 @@ export default function PetProfilePage() {
                       onReport={(postId) => setReportingPostId(postId)}
                       onDelete={(deletedId) => {
                         setPosts((prev) => prev.filter((p) => p.id !== deletedId));
+                        setSavedPosts((prev) => prev.filter((p) => p.id !== deletedId));
                         setDbStats((prev) => ({
                           ...prev,
                           barksCount: Math.max(0, prev.barksCount - 1),
                         }));
+                      }}
+                      onPatch={(postId, patch) => {
+                        setPosts((prev) =>
+                          prev.map((item) => (item.id === postId ? { ...item, ...patch } : item))
+                        )
+                      }}
+                      onSavedChange={(postId, saved, snapshot) => {
+                        if (!saved) {
+                          setSavedPosts((prev) => prev.filter((p) => p.id !== postId))
+                        } else if (savedLoadedRef.current) {
+                          setSavedPosts((prev) => prependUniqueById(prev, snapshot))
+                        }
                       }}
                     />
                   ))}

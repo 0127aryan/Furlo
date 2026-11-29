@@ -35,6 +35,7 @@ interface QuestionPost {
   like_count: number
   comment_count: number
   hasLiked?: boolean
+  hasSaved?: boolean
   created_at: string
   pets?: {
     id: string

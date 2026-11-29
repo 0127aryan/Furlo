@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ListRowsSkeleton } from "@/components/skeletons";
 import { apiFetch } from "@/lib/api";
@@ -29,6 +29,7 @@ export interface Post {
   like_count: number;
   comment_count: number;
   hasLiked?: boolean;
+  hasSaved?: boolean;
   created_at: string;
   pets?: {
     id: string;
@@ -73,15 +74,28 @@ interface PostCardProps {
   isOwner?: boolean;
   onPatch?: (
     postId: string,
-    patch: Partial<Pick<Post, "like_count" | "comment_count" | "hasLiked">>,
+    patch: Partial<Pick<Post, "like_count" | "comment_count" | "hasLiked" | "hasSaved">>,
   ) => void;
+  onSavedChange?: (postId: string, saved: boolean, post: Post) => void;
 }
 
-export function PostCard({ post, onReport, onDelete, isOwner, onPatch }: PostCardProps) {
-  const { activePet } = useAuthStore();
+export function PostCard({
+  post,
+  onReport,
+  onDelete,
+  isOwner,
+  onPatch,
+  onSavedChange,
+}: PostCardProps) {
+  const { activePet, user } = useAuthStore();
 
   const petSpecies = post.pets?.species || post.pets?.pet_type;
   const hasLiked = !!post.hasLiked;
+  const [localSaved, setLocalSaved] = useState<boolean | null>(null);
+  useEffect(() => {
+    setLocalSaved(null);
+  }, [post.id, post.hasSaved]);
+  const hasSaved = localSaved !== null ? localSaved : !!post.hasSaved;
   const likeCount = post.like_count || 0;
   const [showMenu, setShowMenu] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -144,9 +158,37 @@ export function PostCard({ post, onReport, onDelete, isOwner, onPatch }: PostCar
     : getCommentVerbPlural(petSpecies, commentCount);
 
   const patch = (
-    next: Partial<Pick<Post, "like_count" | "comment_count" | "hasLiked">>,
+    next: Partial<Pick<Post, "like_count" | "comment_count" | "hasLiked" | "hasSaved">>,
   ) => {
     onPatch?.(post.id, next);
+  };
+
+  const handleToggleSave = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!user?.id && !activePet?.id) {
+      toast.error("Please sign in to save barks 🐾");
+      return;
+    }
+
+    const prevSaved = hasSaved;
+    const nextSaved = !prevSaved;
+    setLocalSaved(nextSaved);
+    patch({ hasSaved: nextSaved });
+    onSavedChange?.(post.id, nextSaved, { ...post, hasSaved: nextSaved });
+
+    try {
+      const data = await apiFetch<{ hasSaved: boolean }>(`/posts/${post.id}/save`, {
+        method: nextSaved ? "POST" : "DELETE",
+      });
+      const resolved = typeof data?.hasSaved === "boolean" ? data.hasSaved : nextSaved;
+      setLocalSaved(resolved);
+      patch({ hasSaved: resolved });
+    } catch (err: any) {
+      setLocalSaved(prevSaved);
+      patch({ hasSaved: prevSaved });
+      onSavedChange?.(post.id, prevSaved, { ...post, hasSaved: prevSaved });
+      toast.error(err?.message || "Failed to update saved bark");
+    }
   };
 
   const handleToggleLike = async () => {
@@ -338,62 +380,87 @@ export function PostCard({ post, onReport, onDelete, isOwner, onPatch }: PostCar
           </div>
         </Link>
 
-        {/* 3-dots Menu */}
-        <div className="relative shrink-0" onClick={(e) => e.stopPropagation()}>
+        {/* Save & 3-dots Menu */}
+        <div className="flex items-center gap-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>
           <button
-            onClick={() => setShowMenu(!showMenu)}
-            className="text-[#887366] hover:bg-[#f6f9ff] p-1.5 rounded-full transition-colors"
+            type="button"
+            onClick={handleToggleSave}
+            aria-label={hasSaved ? "Remove from saved barks" : "Save bark"}
+            title={hasSaved ? "Saved" : "Save bark"}
+            className={`p-1.5 rounded-full transition-colors ${
+              hasSaved
+                ? "text-[#E8843A] hover:bg-[#f8f3ed]"
+                : "text-[#887366] hover:bg-[#f6f9ff] hover:text-[#163328]"
+            }`}
           >
-            <span className="material-symbols-outlined text-[20px]">
-              more_horiz
+            <span
+              className="material-symbols-outlined text-[20px] block"
+              style={{
+                fontVariationSettings: hasSaved ? "'FILL' 1" : "'FILL' 0",
+              }}
+            >
+              bookmark
             </span>
           </button>
 
-          {showMenu && (
-            <>
-              <div
-                className="fixed inset-0 z-30"
-                onClick={() => setShowMenu(false)}
-              />
-              <div className="absolute right-0 top-9 w-48 bg-white rounded-2xl shadow-2xl border border-[#EDE8E1] p-1.5 z-40 text-[13px] space-y-0.5">
-                <button
-                  onClick={handleCopyLink}
-                  className="w-full text-left px-3.5 py-2 hover:bg-[#f8f3ed] rounded-xl flex items-center gap-2 text-[#424844] font-medium transition-colors"
-                >
-                  <span className="material-symbols-outlined text-[18px]">
-                    link
-                  </span>
-                  <span>Copy Link</span>
-                </button>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowMenu(!showMenu)}
+              aria-label="More options"
+              className="text-[#887366] hover:bg-[#f6f9ff] p-1.5 rounded-full transition-colors"
+            >
+              <span className="material-symbols-outlined text-[20px] block">
+                more_horiz
+              </span>
+            </button>
 
-                <button
-                  onClick={() => {
-                    setShowMenu(false);
-                    onReport(post.id);
-                  }}
-                  className="w-full text-left px-3.5 py-2 hover:bg-[#ffdad6]/40 rounded-xl flex items-center gap-2 text-[#974900] font-medium transition-colors"
-                >
-                  <span className="material-symbols-outlined text-[18px]">
-                    flag
-                  </span>
-                  <span>Report Post</span>
-                </button>
-
-                {canDelete && (
+            {showMenu && (
+              <>
+                <div
+                  className="fixed inset-0 z-30"
+                  onClick={() => setShowMenu(false)}
+                />
+                <div className="absolute right-0 top-9 w-48 bg-white rounded-2xl shadow-2xl border border-[#EDE8E1] p-1.5 z-40 text-[13px] space-y-0.5">
                   <button
-                    onClick={handleDeletePost}
-                    disabled={deleting}
-                    className="w-full text-left px-3.5 py-2 hover:bg-[#ffdad6] rounded-xl flex items-center gap-2 text-[#ba1a1a] font-bold border-t border-[#EDE8E1] mt-1 pt-1.5 transition-colors disabled:opacity-50"
+                    onClick={handleCopyLink}
+                    className="w-full text-left px-3.5 py-2 hover:bg-[#f8f3ed] rounded-xl flex items-center gap-2 text-[#424844] font-medium transition-colors"
                   >
                     <span className="material-symbols-outlined text-[18px]">
-                      delete
+                      link
                     </span>
-                    <span>{deleting ? "Deleting..." : "Delete Bark"}</span>
+                    <span>Copy Link</span>
                   </button>
-                )}
-              </div>
-            </>
-          )}
+
+                  <button
+                    onClick={() => {
+                      setShowMenu(false);
+                      onReport(post.id);
+                    }}
+                    className="w-full text-left px-3.5 py-2 hover:bg-[#ffdad6]/40 rounded-xl flex items-center gap-2 text-[#974900] font-medium transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">
+                      flag
+                    </span>
+                    <span>Report Post</span>
+                  </button>
+
+                  {canDelete && (
+                    <button
+                      onClick={handleDeletePost}
+                      disabled={deleting}
+                      className="w-full text-left px-3.5 py-2 hover:bg-[#ffdad6] rounded-xl flex items-center gap-2 text-[#ba1a1a] font-bold border-t border-[#EDE8E1] mt-1 pt-1.5 transition-colors disabled:opacity-50"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">
+                        delete
+                      </span>
+                      <span>{deleting ? "Deleting..." : "Delete Bark"}</span>
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
         </div>
         </div>
 
