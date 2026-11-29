@@ -8,6 +8,7 @@ import { useAuthStore } from '@/store/useAuthStore'
 
 export default function OwnProfileFallbackPage() {
   const activePet = useAuthStore((s) => s.activePet)
+  const user = useAuthStore((s) => s.user)
   const [menuOpen, setMenuOpen] = useState(false)
   const href = activePet?.username
     ? `/pet/${activePet.username}`
@@ -57,6 +58,15 @@ export default function OwnProfileFallbackPage() {
           <p className="text-[14px] text-[#554338] max-w-sm">
             Finish onboarding to see your profile here.
           </p>
+          {user && (
+            <Link
+              href="/saved"
+              className="mt-4 inline-flex items-center gap-2 bg-white border border-[#EDE8E1] hover:border-[#E8843A] px-5 py-2.5 rounded-full text-[13px] font-bold text-[#163328] transition-colors shadow-2xs"
+            >
+              <span className="material-symbols-outlined text-[18px] text-[#E8843A]">bookmark</span>
+              <span>View Saved Barks</span>
+            </Link>
+          )}
         </div>
       </main>
       <ProfileMenuSheet open={menuOpen} onClose={() => setMenuOpen(false)} />

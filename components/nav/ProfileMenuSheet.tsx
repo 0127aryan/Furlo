@@ -113,6 +113,19 @@ export function ProfileMenuSheet({
               <span className="material-symbols-outlined text-[18px] text-[#887366]">chevron_right</span>
             </button>
           )}
+          {user && (
+            <button
+              type="button"
+              onClick={() => go('/saved')}
+              className="flex items-center justify-between min-h-11 px-1 rounded-xl hover:bg-[#F8F3ED] text-left"
+            >
+              <span className="flex items-center gap-2 text-[16px] font-semibold text-[#163328]">
+                <span className="material-symbols-outlined text-[18px] text-[#E8843A]">bookmark</span>
+                Saved Barks
+              </span>
+              <span className="material-symbols-outlined text-[18px] text-[#887366]">chevron_right</span>
+            </button>
+          )}
           {LINKS.map((link) => (
             <button
               key={link.href}

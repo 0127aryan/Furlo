@@ -41,6 +41,7 @@ interface QuestionDetail {
   like_count: number
   comment_count: number
   hasLiked?: boolean
+  hasSaved?: boolean
   created_at: string
   pets?: PetAuthor
   media?: { id: string; media_url: string; display_order: number }[]
@@ -50,7 +51,7 @@ export default function QuestionDetailPage() {
   const params = useParams()
   const router = useRouter()
   const questionId = (params?.id as string) || ''
-  const { activePet } = useAuthStore()
+  const { activePet, user } = useAuthStore()
 
   const [question, setQuestion] = useState<QuestionDetail | null>(null)
   const [comments, setComments] = useState<CommentItem[]>([])
@@ -146,6 +147,27 @@ export default function QuestionDetailPage() {
         prev ? { ...prev, hasLiked: prevLiked, like_count: prevCount } : prev
       )
       toast.error(err?.message || 'Failed to update treat')
+    }
+  }
+
+  const handleToggleSave = async () => {
+    if (!question) return
+    if (!user?.id && !activePet?.id) {
+      toast.error('Please sign in to save barks 🐾')
+      return
+    }
+    const prevSaved = !!question.hasSaved
+    const nextSaved = !prevSaved
+    setQuestion((prev) => (prev ? { ...prev, hasSaved: nextSaved } : prev))
+    try {
+      const data = await apiFetch<{ hasSaved: boolean }>(`/posts/${question.id}/save`, {
+        method: nextSaved ? 'POST' : 'DELETE',
+      })
+      const resolved = typeof data?.hasSaved === 'boolean' ? data.hasSaved : nextSaved
+      setQuestion((prev) => (prev ? { ...prev, hasSaved: resolved } : prev))
+    } catch (err: any) {
+      setQuestion((prev) => (prev ? { ...prev, hasSaved: prevSaved } : prev))
+      toast.error(err?.message || 'Failed to update saved bark')
     }
   }
 
@@ -366,19 +388,40 @@ export default function QuestionDetailPage() {
                     </div>
                   </div>
 
-                  {question.is_solved ? (
-                    <span className="inline-flex items-center gap-1 px-3 py-1 bg-[#E4F5EB] border border-[#BBF7D0] text-[#166534] text-xs font-bold rounded-full">
-                      <span className="material-symbols-outlined text-[15px]" style={{ fontVariationSettings: "'FILL' 1" }}>
-                        check_circle
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleToggleSave}
+                      aria-label={question.hasSaved ? 'Remove from saved barks' : 'Save question'}
+                      title={question.hasSaved ? 'Saved' : 'Save question'}
+                      className={`p-1.5 rounded-full transition-colors ${
+                        question.hasSaved
+                          ? 'text-[#E8843A] hover:bg-[#f8f3ed]'
+                          : 'text-[#887366] hover:bg-[#f6f9ff] hover:text-[#163328]'
+                      }`}
+                    >
+                      <span
+                        className="material-symbols-outlined text-[20px] block"
+                        style={{ fontVariationSettings: question.hasSaved ? "'FILL' 1" : "'FILL' 0" }}
+                      >
+                        bookmark
                       </span>
-                      <span>Solved</span>
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 px-3 py-1 bg-[#FFDBC7] text-[#974900] text-xs font-bold rounded-full">
-                      <span>Question</span>
-                      <span className="font-bold">?</span>
-                    </span>
-                  )}
+                    </button>
+
+                    {question.is_solved ? (
+                      <span className="inline-flex items-center gap-1 px-3 py-1 bg-[#E4F5EB] border border-[#BBF7D0] text-[#166534] text-xs font-bold rounded-full">
+                        <span className="material-symbols-outlined text-[15px]" style={{ fontVariationSettings: "'FILL' 1" }}>
+                          check_circle
+                        </span>
+                        <span>Solved</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-3 py-1 bg-[#FFDBC7] text-[#974900] text-xs font-bold rounded-full">
+                        <span>Question</span>
+                        <span className="font-bold">?</span>
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 {/* Question Body */}

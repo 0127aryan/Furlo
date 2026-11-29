@@ -32,6 +32,6 @@ export function showsMobileTabBar(
 ) {
   if (!pathname) return false
   if (pathname === '/feed' || pathname === '/packs' || pathname === '/create') return true
-  if (pathname === '/qa' || pathname === '/notifications') return true
+  if (pathname === '/qa' || pathname === '/notifications' || pathname === '/saved') return true
   return isOwnProfilePath(pathname, activePet, userId)
 }

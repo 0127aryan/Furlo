@@ -79,6 +79,7 @@ describe('showsMobileTabBar', () => {
   it('/create → true', () => expect(showsMobileTabBar('/create', null)).toBe(true))
   it('/qa → true', () => expect(showsMobileTabBar('/qa', null)).toBe(true))
   it('/notifications → true', () => expect(showsMobileTabBar('/notifications', null)).toBe(true))
+  it('/saved → true', () => expect(showsMobileTabBar('/saved', null)).toBe(true))
   it('/settings → false', () => expect(showsMobileTabBar('/settings', null)).toBe(false))
 
   it('/pet/fluffy with own profile (username fluffy) → true', () => {

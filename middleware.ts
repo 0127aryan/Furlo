@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 // Protected route prefixes that require authentication
-const PROTECTED_PREFIXES = ['/feed', '/onboarding', '/settings', '/notifications', '/admin', '/reports']
+const PROTECTED_PREFIXES = ['/feed', '/saved', '/onboarding', '/settings', '/notifications', '/admin', '/reports']
 
 // Auth route that should redirect to feed if already logged in
 const AUTH_ROUTE = '/join'

@@ -62,6 +62,14 @@ describe('middleware', () => {
       expect(res.url).toContain('redirect=%2Fnotifications')
     })
 
+    it('/saved redirects to /join with redirect param', () => {
+      const req = createMockRequest('/saved')
+      const res = middleware(req) as any
+      expect(redirectSpy).toHaveBeenCalled()
+      expect(res.url).toContain('/join')
+      expect(res.url).toContain('redirect=%2Fsaved')
+    })
+
     it('/public-page calls next() (not protected)', () => {
       const req = createMockRequest('/public-page')
       const res = middleware(req) as any

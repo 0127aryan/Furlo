@@ -41,6 +41,8 @@ interface Post {
   location_city?: string
   like_count: number
   comment_count: number
+  hasLiked?: boolean
+  hasSaved?: boolean
   created_at: string
   pets: {
     id: string
@@ -516,6 +518,11 @@ export default function SingleCommunityPage() {
                       isOwner={Boolean(activePet?.id && post.pets?.id && activePet.id === post.pets.id)}
                       onReport={(postId) => setReportingPostId(postId)}
                       onDelete={(deletedId) => setPosts((prev) => prev.filter((p) => p.id !== deletedId))}
+                      onPatch={(postId, patch) =>
+                        setPosts((prev) =>
+                          prev.map((item) => (item.id === postId ? { ...item, ...patch } : item))
+                        )
+                      }
                     />
                   ))
                 )}
