@@ -51,7 +51,7 @@ export default function PrivacyPolicy() {
               <span className={`material-symbols-outlined ${styles.metaIcon}`}>
                 calendar_today
               </span>
-              <p>Last Updated: June 2026</p>
+              <p>Last Updated: Nov 2026</p>
             </div>
             <div className={styles.divider} />
           </header>

@@ -41,7 +41,7 @@ export default function TermsOfServicePage() {
             </span>
             <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#dbc1b3]" />
             <span className="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#fef3c7] text-[#92400e]">
-              Version 1.0
+              Version 1.1
             </span>
           </div>
           <div className="h-px bg-[#dbc1b3]/40 mt-8" />
