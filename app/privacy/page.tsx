@@ -37,7 +37,7 @@ export default function PrivacyPolicyPage() {
           <div className="flex items-center gap-4 text-[14px] text-[#887366] flex-wrap">
             <span className="flex items-center gap-1.5">
               <span className="material-symbols-outlined text-[18px]">calendar_today</span>
-              Last Updated: June 2026
+              Last Updated: Nov 2026
             </span>
             <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#dbc1b3]" />
             <span className="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#e8f5ee] text-[#166534]">
@@ -217,6 +217,14 @@ export default function PrivacyPolicyPage() {
                 <h3 className="font-bold text-[#974900]">Right to Erasure (Delete)</h3>
                 <p className="text-[13px] text-[#554338] mt-1">Permanently remove your account, pet profiles, and photos anytime.</p>
               </div>
+              <div className="p-4 rounded-xl border bg-white border-[#ede8e1]">
+                <h3 className="font-bold text-[#974900]">Right to Nominate</h3>
+                <p className="text-[13px] text-[#554338] mt-1">Nominate another person to exercise your data rights on your behalf if you die or become unable to act for yourself.</p>
+              </div>
+              <div className="p-4 rounded-xl border bg-white border-[#ede8e1]">
+                <h3 className="font-bold text-[#974900]">Right to Correct</h3>
+                <p className="text-[13px] text-[#554338] mt-1">Ask us to correct inaccurate or misleading information, complete anything that&apos;s missing, or update outdated details in your account and pet profiles..</p>
+              </div>
             </div>
           </section>
 
@@ -231,7 +239,7 @@ export default function PrivacyPolicyPage() {
             <div className="p-5 rounded-2xl bg-white border border-[#ede8e1] inline-block">
               <p className="font-bold text-[#1d1b18]">Furlo Privacy &amp; Grievance Office</p>
               <p className="text-[14px] text-[#554338] mt-1">Email: <a href="mailto:support@furlopets.in" className="text-[#974900] font-semibold hover:underline">support@furlopets.in</a></p>
-              <p className="text-[12px] text-[#887366] mt-2">Response time: Within 30 days</p>
+              <p className="text-[12px] text-[#887366] mt-2">Response time: Within 90 days</p>
             </div>
           </section>
         </div>

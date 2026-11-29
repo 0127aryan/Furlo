@@ -138,7 +138,7 @@ export function TermsDocument({ embedded = false }: { embedded?: boolean }) {
             6. Moderation &amp; Account Suspension
           </h2>
           <p className="text-[15px] leading-relaxed">
-            Furlo administrators reserve the right to review reported content and take appropriate actions, including warning users, removing violating posts, or permanently suspending accounts that violate community safety rules.
+          Furlo administrators reserve the right to review reported content and take appropriate action, including warning users, removing violating posts, restricting features, or permanently suspending accounts that violate our community safety rules or any law in force in India.
           </p>
         </section>
 

@@ -37,7 +37,7 @@ export default function TermsOfServicePage() {
           <div className="flex items-center gap-4 text-[14px] text-[#887366] flex-wrap">
             <span className="flex items-center gap-1.5">
               <span className="material-symbols-outlined text-[18px]">gavel</span>
-              Effective Date: June 2026
+              Effective Date: Nov 2026
             </span>
             <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#dbc1b3]" />
             <span className="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#fef3c7] text-[#92400e]">

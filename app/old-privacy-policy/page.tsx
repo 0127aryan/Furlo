@@ -923,7 +923,7 @@ export default function PrivacyPolicy() {
                     <span className={styles.bulletDot}>•</span>
                     <span>
                       <span className={styles.tdStrong}>Response time:</span>{" "}
-                      Within 30 days of receiving a complaint
+                      Within 90 days of receiving a complaint
                     </span>
                   </li>
                 </ul>
