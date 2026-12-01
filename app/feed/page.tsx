@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { Suspense, useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { AppSidebar } from "@/components/feed/AppSidebar";
 import { RightSidebar } from "@/components/feed/RightSidebar";
 import { PostCard, Post } from "@/components/feed/PostCard";
@@ -14,44 +15,77 @@ import { startFollowRealtime } from "@/lib/subscribeFollowEvents";
 import { applyFeedCounts, applyPostRowCounts, subscribeYardFeed } from "@/lib/subscribeYardFeed";
 import { subscribePetBadges } from "@/lib/subscribePetBadges";
 import { appendUniqueById, prependUniqueById, PAGE_SIZE } from "@/lib/pagination";
-import { getPetSpecies, getPostVerb, getPostVerbPlural } from "@/lib/petVerbMap";
+import { getPetSpecies, getPostVerb } from "@/lib/petVerbMap";
 import { useUnreadNotificationCount } from "@/hooks/useUnreadNotificationCount";
 import { BrandLogo } from "@/components/BrandLogo";
+import {
+  captionHasHashtag,
+  HASHTAGS_UPDATED_EVENT,
+  normalizeHashtagSlug,
+} from "@/lib/hashtags";
 
-export default function FeedPage() {
+interface TrendingHashtag {
+  name: string;
+  usage_count: number;
+}
+
+function FeedPageContent() {
+  const searchParams = useSearchParams();
+  const activeHashtagSlug = normalizeHashtagSlug(searchParams.get("hashtag"));
+
   const { activePet, user } = useAuthStore();
   const { count: unreadCount } = useUnreadNotificationCount();
   const postVerb = getPostVerb(getPetSpecies(activePet));
   const postVerbLower = postVerb.toLowerCase();
-  const postVerbPluralLower = getPostVerbPlural(getPetSpecies(activePet), 2).toLowerCase();
   const petIdRef = useRef(activePet?.id);
   petIdRef.current = activePet?.id;
+  const activeHashtagRef = useRef<string | null>(activeHashtagSlug);
+  activeHashtagRef.current = activeHashtagSlug;
+
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [reportingPostId, setReportingPostId] = useState<string | null>(null);
-  const [communities, setCommunities] = useState<
-    { id: string; name: string }[]
-  >([]);
+  const [communities, setCommunities] = useState<{ id: string; name: string }[]>([]);
+  const [trendingHashtags, setTrendingHashtags] = useState<TrendingHashtag[]>([]);
   const [loadingMore, setLoadingMore] = useState(false);
   const pageRef = useRef(1);
   const hasMoreRef = useRef(true);
   const loadingMoreRef = useRef(false);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
+  const fetchTrendingHashtags = useCallback(() => {
+    apiFetch<TrendingHashtag[]>("/posts/trending-hashtags")
+      .then((data) => {
+        if (Array.isArray(data)) setTrendingHashtags(data);
+      })
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
-    let cancelled = false;
     startFollowRealtime();
     apiFetch("/auth/communities")
       .then((data) => {
-        if (!cancelled && data && Array.isArray(data)) setCommunities(data);
+        if (data && Array.isArray(data)) setCommunities(data);
       })
       .catch(() => {});
+    fetchTrendingHashtags();
+  }, [fetchTrendingHashtags]);
 
+  useEffect(() => {
+    window.addEventListener(HASHTAGS_UPDATED_EVENT, fetchTrendingHashtags);
+    return () => window.removeEventListener(HASHTAGS_UPDATED_EVENT, fetchTrendingHashtags);
+  }, [fetchTrendingHashtags]);
+
+  useEffect(() => {
+    let cancelled = false;
     const petQuery = activePet?.id ? `&petId=${activePet.id}` : "";
+    const hashtagQuery = activeHashtagSlug
+      ? `&hashtag=${encodeURIComponent(activeHashtagSlug)}`
+      : "";
     setLoading(true);
     pageRef.current = 1;
-    apiFetch(`/posts/feed?page=1&limit=${PAGE_SIZE}${petQuery}`)
+    apiFetch(`/posts/feed?page=1&limit=${PAGE_SIZE}${petQuery}${hashtagQuery}`)
       .then((data) => {
         if (!cancelled && data && Array.isArray(data.posts)) {
           setPosts(data.posts);
@@ -68,38 +102,50 @@ export default function FeedPage() {
     return () => {
       cancelled = true;
     };
-  }, [activePet?.id]);
+  }, [activePet?.id, activeHashtagSlug]);
 
   useEffect(() => {
     const node = sentinelRef.current;
     if (!node) return;
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries[0]?.isIntersecting || loadingMoreRef.current || !hasMoreRef.current) return;
-      loadingMoreRef.current = true;
-      setLoadingMore(true);
-      const nextPage = pageRef.current + 1;
-      const petQuery = petIdRef.current ? `&petId=${petIdRef.current}` : "";
-      apiFetch(`/posts/feed?page=${nextPage}&limit=${PAGE_SIZE}${petQuery}`)
-        .then((data) => {
-          if (Array.isArray(data?.posts)) {
-            setPosts((prev) => appendUniqueById(prev, data.posts));
-            pageRef.current = nextPage;
-            hasMoreRef.current = Boolean(data.hasMore);
-          }
-        })
-        .finally(() => {
-          loadingMoreRef.current = false;
-          setLoadingMore(false);
-        });
-    }, { rootMargin: "200px" });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries[0]?.isIntersecting || loadingMoreRef.current || !hasMoreRef.current) return;
+        loadingMoreRef.current = true;
+        setLoadingMore(true);
+        const nextPage = pageRef.current + 1;
+        const petQuery = petIdRef.current ? `&petId=${petIdRef.current}` : "";
+        const hashtagQuery = activeHashtagRef.current
+          ? `&hashtag=${encodeURIComponent(activeHashtagRef.current)}`
+          : "";
+        apiFetch(`/posts/feed?page=${nextPage}&limit=${PAGE_SIZE}${petQuery}${hashtagQuery}`)
+          .then((data) => {
+            if (Array.isArray(data?.posts)) {
+              setPosts((prev) => appendUniqueById(prev, data.posts));
+              pageRef.current = nextPage;
+              hasMoreRef.current = Boolean(data.hasMore);
+            }
+          })
+          .finally(() => {
+            loadingMoreRef.current = false;
+            setLoadingMore(false);
+          });
+      },
+      { rootMargin: "200px" },
+    );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [loading, posts.length]);
+  }, [loading, posts.length, activeHashtagSlug]);
 
   useEffect(() => {
     const unsubFeed = subscribeYardFeed({
       onPost: (payload) => {
         if (!payload?.id) return;
+        if (
+          activeHashtagRef.current &&
+          !captionHasHashtag(payload.caption, activeHashtagRef.current)
+        ) {
+          return;
+        }
         setPosts((prev) => prependUniqueById(prev, payload));
       },
       onCounts: (payload) => {
@@ -125,8 +171,8 @@ export default function FeedPage() {
                   is_founding_pet: payload.is_founding_pet,
                 },
               }
-            : post
-        )
+            : post,
+        ),
       );
     });
 
@@ -137,6 +183,13 @@ export default function FeedPage() {
   }, []);
 
   const handlePostCreated = (newPost: Post) => {
+    fetchTrendingHashtags();
+    if (
+      activeHashtagRef.current &&
+      !captionHasHashtag(newPost.caption, activeHashtagRef.current)
+    ) {
+      return;
+    }
     setPosts((prev) => prependUniqueById(prev, newPost));
   };
 
@@ -154,7 +207,7 @@ export default function FeedPage() {
       <AppSidebar />
 
       {/* Center Feed Column */}
-      <main className="flex-1 max-w-[640px] px-4 md:px-6 pt-6 pb-24 mx-auto w-full flex flex-col gap-6">
+      <main className="flex-1 min-w-0 max-w-[640px] px-4 md:px-6 pt-6 pb-24 mx-auto w-full flex flex-col gap-5">
         {/* Mobile Sticky Top Header */}
         <header className="flex md:hidden items-center justify-between py-2 border-b border-[#ede8e1]">
           <BrandLogo size={28} href="/feed" wordmarkClassName="text-[20px]" />
@@ -249,6 +302,77 @@ export default function FeedPage() {
           </div>
         </div>
 
+        {/* Mobile / Tablet Horizontal Trending #Tags Strip (hidden on desktop where RightSidebar shows) */}
+        {trendingHashtags.length > 0 && (
+          <div className="lg:hidden flex items-center gap-2 overflow-x-auto pb-1 -my-1 no-scrollbar">
+            <span
+              className="shrink-0 inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#2d4a3e] pr-1"
+              style={{ fontFamily: "Outfit, sans-serif" }}
+            >
+              <span className="material-symbols-outlined text-[15px] text-[#E8843A]">
+                local_fire_department
+              </span>
+              Trending
+            </span>
+            {trendingHashtags.map((tag) => {
+              const slug = normalizeHashtagSlug(tag.name);
+              if (!slug) return null;
+              const isActive = activeHashtagSlug === slug;
+              const href = isActive
+                ? "/feed"
+                : `/feed?hashtag=${encodeURIComponent(slug)}`;
+              return (
+                <Link
+                  key={tag.name}
+                  href={href}
+                  className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold border transition-colors ${
+                    isActive
+                      ? "bg-[#E8843A] text-white border-[#E8843A] shadow-2xs"
+                      : "bg-white text-[#E8843A] border-[#EDE8E1] hover:bg-[#fef9f3]"
+                  }`}
+                >
+                  <span>{tag.name.startsWith("#") ? tag.name : `#${tag.name}`}</span>
+                  {tag.usage_count > 0 ? (
+                    <span
+                      className={`text-[10px] font-bold px-1.5 rounded-full ${
+                        isActive
+                          ? "bg-white/20 text-white"
+                          : "bg-[#f8f3ed] text-[#887366]"
+                      }`}
+                    >
+                      {tag.usage_count}
+                    </span>
+                  ) : null}
+                </Link>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Active Hashtag Filter Banner */}
+        {activeHashtagSlug && (
+          <div className="bg-[#fef9f3] border border-[#f2dec9] rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="material-symbols-outlined text-[18px] text-[#E8843A] shrink-0">
+                tag
+              </span>
+              <p className="text-[13px] text-[#163328] truncate">
+                Showing posts tagged{" "}
+                <strong className="text-[#E8843A] font-bold">
+                  #{activeHashtagSlug}
+                </strong>
+              </p>
+            </div>
+            <Link
+              href="/feed"
+              className="shrink-0 inline-flex items-center gap-1 text-[12px] font-bold text-[#554338] hover:text-[#163328] bg-white border border-[#EDE8E1] px-3 py-1 rounded-full transition-colors"
+            >
+              <span>Clear</span>
+              <span className="material-symbols-outlined text-[14px]">close</span>
+            </Link>
+          </div>
+        )}
+
         {/* Feed Posts List */}
         {loading ? (
           <FeedListSkeleton />
@@ -256,7 +380,7 @@ export default function FeedPage() {
           <div className="bg-white rounded-2xl p-8 border border-[#EDE8E1] text-center flex flex-col items-center gap-4 shadow-sm">
             <div className="w-16 h-16 rounded-full bg-[#f8f3ed] flex items-center justify-center text-[#E8843A]">
               <span className="material-symbols-outlined text-[32px]">
-                pets
+                {activeHashtagSlug ? "tag" : "pets"}
               </span>
             </div>
             <div>
@@ -264,20 +388,41 @@ export default function FeedPage() {
                 className="font-bold text-[18px] text-[#163328]"
                 style={{ fontFamily: "Outfit, sans-serif" }}
               >
-                The Yard is quiet right now 🐾
+                {activeHashtagSlug
+                  ? `No posts with #${activeHashtagSlug} yet`
+                  : "The Yard is quiet right now 🐾"}
               </h3>
               <p className="text-[14px] text-[#554338] mt-1 max-w-[340px] mx-auto leading-relaxed">
-                Be the first pet in your pack to post a {postVerbLower}, ask a question, or
-                share a photo!
+                {activeHashtagSlug
+                  ? `Be the first pet to share a ${postVerbLower} using #${activeHashtagSlug}, or clear the filter to browse all posts.`
+                  : `Be the first pet in your pack to post a ${postVerbLower}, ask a question, or share a photo!`}
               </p>
             </div>
-            <button
-              onClick={() => setIsCreateOpen(true)}
-              className="mt-2 bg-[#E8843A] text-white text-[14px] font-bold px-6 py-2.5 rounded-full hover:bg-[#974900] transition-all shadow-md hover:scale-[1.02] active:scale-[0.98]"
-              style={{ fontFamily: "Outfit, sans-serif" }}
-            >
-              + Post First {postVerb}
-            </button>
+            {activeHashtagSlug ? (
+              <div className="flex flex-wrap items-center justify-center gap-2.5 mt-1">
+                <Link
+                  href="/feed"
+                  className="bg-white border border-[#EDE8E1] text-[#163328] text-[13px] font-bold px-5 py-2.5 rounded-full hover:bg-[#f8f3ed] transition-colors"
+                >
+                  View All Posts
+                </Link>
+                <button
+                  onClick={() => setIsCreateOpen(true)}
+                  className="bg-[#E8843A] text-white text-[13px] font-bold px-5 py-2.5 rounded-full hover:bg-[#974900] transition-colors shadow-sm"
+                  style={{ fontFamily: "Outfit, sans-serif" }}
+                >
+                  + Post with #{activeHashtagSlug}
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => setIsCreateOpen(true)}
+                className="mt-2 bg-[#E8843A] text-white text-[14px] font-bold px-6 py-2.5 rounded-full hover:bg-[#974900] transition-all shadow-md hover:scale-[1.02] active:scale-[0.98]"
+                style={{ fontFamily: "Outfit, sans-serif" }}
+              >
+                + Post First {postVerb}
+              </button>
+            )}
           </div>
         ) : (
           <div className="flex flex-col gap-6">
@@ -300,7 +445,9 @@ export default function FeedPage() {
             ))}
             <div ref={sentinelRef} className="h-8" />
             {loadingMore ? (
-              <p className="text-center text-[13px] text-[#887366] py-2">Loading more posts…</p>
+              <p className="text-center text-[13px] text-[#887366] py-2">
+                Loading more posts…
+              </p>
             ) : null}
           </div>
         )}
@@ -323,5 +470,13 @@ export default function FeedPage() {
         onClose={() => setReportingPostId(null)}
       />
     </div>
+  );
+}
+
+export default function FeedPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#FDF8F2]" />}>
+      <FeedPageContent />
+    </Suspense>
   );
 }

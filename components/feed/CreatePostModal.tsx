@@ -6,6 +6,7 @@ import { apiFetch } from '@/lib/api'
 
 import { compressImage } from '@/lib/imageCompressor'
 import { getPetSpecies, getPostVerb } from '@/lib/petVerbMap'
+import { HASHTAGS_UPDATED_EVENT } from '@/lib/hashtags'
 
 interface Community {
   id: string
@@ -99,6 +100,9 @@ export function CreatePostModal({
       })
 
       if (data && data.post) {
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent(HASHTAGS_UPDATED_EVENT))
+        }
         onSuccess(data.post)
         setCaption('')
         setMediaFiles([])

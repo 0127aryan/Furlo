@@ -1,11 +1,13 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { Suspense, useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { apiFetch } from '@/lib/api'
 import { SidebarWidgetSkeleton } from '@/components/skeletons'
 import { AdSenseUnit } from '@/components/ads/AdSenseUnit'
 import { CommunityDisclaimerFooter } from './CommunityDisclaimerFooter'
+import { HASHTAGS_UPDATED_EVENT, normalizeHashtagSlug } from '@/lib/hashtags'
 
 interface DbPack {
   id: string
@@ -36,6 +38,55 @@ interface HelperPet {
   helpful_count: number
 }
 
+function HashtagPillsList({
+  hashtags,
+  activeSlug,
+}: {
+  hashtags: Hashtag[]
+  activeSlug: string | null
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {hashtags.map((tag) => {
+        const slug = normalizeHashtagSlug(tag.name)
+        if (!slug) return null
+        const isActive = activeSlug === slug
+        const href = isActive ? '/feed' : `/feed?hashtag=${encodeURIComponent(slug)}`
+        return (
+          <Link
+            key={tag.name}
+            href={href}
+            className={`inline-flex items-center gap-1.5 text-[12px] font-semibold px-2.5 py-1 rounded-lg border transition-colors ${
+              isActive
+                ? 'bg-[#E8843A] text-white border-[#E8843A] shadow-2xs'
+                : 'text-[#E8843A] bg-[#fef9f3] hover:bg-[#fbeee0] border-[#ede8e1]'
+            }`}
+          >
+            <span>{tag.name.startsWith('#') ? tag.name : `#${tag.name}`}</span>
+            {tag.usage_count > 0 ? (
+              <span
+                className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
+                  isActive ? 'bg-white/20 text-white' : 'bg-[#f4e8da] text-[#887366]'
+                }`}
+              >
+                {tag.usage_count}
+              </span>
+            ) : null}
+          </Link>
+        )
+      })}
+    </div>
+  )
+}
+
+function ActiveAwareHashtagPills({ hashtags }: { hashtags: Hashtag[] }) {
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const activeSlug =
+    pathname === '/feed' ? normalizeHashtagSlug(searchParams.get('hashtag')) : null
+  return <HashtagPillsList hashtags={hashtags} activeSlug={activeSlug} />
+}
+
 export function RightSidebar() {
   const [packs, setPacks] = useState<DbPack[]>([])
   const [hashtags, setHashtags] = useState<Hashtag[]>([])
@@ -47,6 +98,14 @@ export function RightSidebar() {
   const [loadingHashtags, setLoadingHashtags] = useState(true)
   const [loadingTrending, setLoadingTrending] = useState(true)
   const [loadingHelpers, setLoadingHelpers] = useState(true)
+
+  const refreshHashtags = useCallback(() => {
+    apiFetch<Hashtag[]>('/posts/trending-hashtags')
+      .then((res) => {
+        if (Array.isArray(res)) setHashtags(res)
+      })
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     Promise.allSettled([
@@ -76,6 +135,11 @@ export function RightSidebar() {
       setLoadingHelpers(false)
     })
   }, [])
+
+  useEffect(() => {
+    window.addEventListener(HASHTAGS_UPDATED_EVENT, refreshHashtags)
+    return () => window.removeEventListener(HASHTAGS_UPDATED_EVENT, refreshHashtags)
+  }, [refreshHashtags])
 
   const toggleJoin = (id: string) => {
     setJoined((prev) => ({ ...prev, [id]: !prev[id] }))
@@ -145,16 +209,9 @@ export function RightSidebar() {
         ) : hashtags.length === 0 ? (
           <p className="text-[12px] text-[#887366] text-center py-2">No trending hashtags yet.</p>
         ) : (
-          <div className="flex flex-wrap gap-2">
-            {hashtags.map((tag) => (
-              <span
-                key={tag.name}
-                className="text-[12px] font-medium text-[#E8843A] hover:underline cursor-pointer bg-[#fef9f3] px-2.5 py-1 rounded-lg border border-[#ede8e1]"
-              >
-                {tag.name}
-              </span>
-            ))}
-          </div>
+          <Suspense fallback={<HashtagPillsList hashtags={hashtags} activeSlug={null} />}>
+            <ActiveAwareHashtagPills hashtags={hashtags} />
+          </Suspense>
         )}
       </section>
 

@@ -10,6 +10,7 @@ import { useAuthStore } from '@/store/useAuthStore'
 import { apiFetch } from '@/lib/api'
 import { applyFeedCounts, applyPostRowCounts, subscribeYardFeed } from '@/lib/subscribeYardFeed'
 import { toast } from '@/lib/toast'
+import { parseCaptionSegments } from '@/lib/hashtags'
 
 interface PetAuthor {
   id: string
@@ -425,8 +426,20 @@ export default function QuestionDetailPage() {
                 </div>
 
                 {/* Question Body */}
-                <h1 className="text-[20px] sm:text-[22px] font-bold text-[#011E14] leading-snug tracking-tight mb-4" style={{ fontFamily: 'Outfit, sans-serif' }}>
-                  {question.caption}
+                <h1 className="text-[20px] sm:text-[22px] font-bold text-[#011E14] leading-snug tracking-tight mb-4 whitespace-pre-line break-words" style={{ fontFamily: 'Outfit, sans-serif' }}>
+                  {parseCaptionSegments(question.caption).map((seg, idx) =>
+                    seg.type === 'hashtag' && seg.tag ? (
+                      <Link
+                        key={idx}
+                        href={`/feed?hashtag=${encodeURIComponent(seg.tag)}`}
+                        className="text-[#E8843A] hover:underline"
+                      >
+                        {seg.value}
+                      </Link>
+                    ) : (
+                      <span key={idx}>{seg.value}</span>
+                    ),
+                  )}
                 </h1>
 
                 {/* Question Images Grid */}

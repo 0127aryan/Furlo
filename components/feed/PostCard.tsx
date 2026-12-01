@@ -7,6 +7,7 @@ import { apiFetch } from "@/lib/api";
 import { useAuthStore } from "@/store/useAuthStore";
 import { toast } from "@/lib/toast";
 import { getCommentVerb, getCommentVerbPlural } from "@/lib/petVerbMap";
+import { HASHTAGS_UPDATED_EVENT, parseCaptionSegments } from "@/lib/hashtags";
 
 export interface Post {
   id: string;
@@ -110,6 +111,9 @@ export function PostCard({
     setDeleting(true);
     try {
       await apiFetch(`/posts/${post.id}`, { method: "DELETE" });
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent(HASHTAGS_UPDATED_EVENT));
+      }
       if (onDelete) onDelete(post.id);
     } catch (err) {
       console.error("[PostCard] Delete error:", err);
@@ -631,8 +635,21 @@ export function PostCard({
       {/* Caption */}
       {post.caption && (
         <div className="px-4 pb-3">
-          <p className="text-[14px] text-[#163328] leading-relaxed">
-            {post.caption}
+          <p className="text-[14px] text-[#163328] leading-relaxed whitespace-pre-line break-words">
+            {parseCaptionSegments(post.caption).map((seg, idx) =>
+              seg.type === "hashtag" && seg.tag ? (
+                <Link
+                  key={idx}
+                  href={`/feed?hashtag=${encodeURIComponent(seg.tag)}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="text-[#E8843A] font-semibold hover:underline"
+                >
+                  {seg.value}
+                </Link>
+              ) : (
+                <span key={idx}>{seg.value}</span>
+              ),
+            )}
           </p>
         </div>
       )}
